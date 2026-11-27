@@ -32,7 +32,8 @@ export function SceneView({ geometry, settings }: Props) {
   const step = settings.timeRange.stepMinutes;
 
   const [minutes, setMinutes] = useState(Math.round((startMin + endMin) / 2 / step) * step);
-  const time = minutesToHhmm(minutes);
+  const current = Math.min(Math.max(minutes, startMin), endMin);
+  const time = minutesToHhmm(current);
   const sun = useMemo(() => getSunState(settings, time), [settings, time]);
 
   const sunDistance = 60;
@@ -90,7 +91,7 @@ export function SceneView({ geometry, settings }: Props) {
           min={startMin}
           max={endMin}
           step={step}
-          value={minutes}
+          value={current}
           onChange={(e) => setMinutes(Number(e.target.value))}
           style={{ width: '100%' }}
         />
