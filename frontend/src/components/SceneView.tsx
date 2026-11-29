@@ -4,6 +4,8 @@ import { OrbitControls } from '@react-three/drei';
 import { MathUtils } from 'three';
 import type { SceneGeometry, SimulationSettings, BoxObject } from '../types/scene';
 import { getSunState, hhmmToMinutes, minutesToHhmm } from '../lib/sun';
+import type { AnalysisPoint } from '../types/scene';
+import { isPointSunlit } from '../lib/analysis';
 
 function Box({ obj }: { obj: BoxObject }) {
   const { width, height, depth } = obj.size;
@@ -24,9 +26,10 @@ function Box({ obj }: { obj: BoxObject }) {
 interface Props {
   geometry: SceneGeometry;
   settings: SimulationSettings;
+  points?: AnalysisPoint[];
 }
 
-export function SceneView({ geometry, settings }: Props) {
+export function SceneView({ geometry, settings, points = [] }: Props) {
   const startMin = hhmmToMinutes(settings.timeRange.start);
   const endMin = hhmmToMinutes(settings.timeRange.end);
   const step = settings.timeRange.stepMinutes;
@@ -69,6 +72,13 @@ export function SceneView({ geometry, settings }: Props) {
 
         {geometry.objects.map((o) => (
           <Box key={o.id} obj={o} />
+        ))}
+
+                {points.map((p) => (
+          <mesh key={p.id} position={[p.position.x, p.position.y, p.position.z]}>
+            <sphereGeometry args={[0.3, 16, 16]} />
+            <meshBasicMaterial color={isPointSunlit(p, geometry.objects, sun) ? '#ffd400' : '#222222'} />
+          </mesh>
         ))}
 
         <OrbitControls target={[0, 3, 5]} maxPolarAngle={Math.PI / 2 - 0.02} />

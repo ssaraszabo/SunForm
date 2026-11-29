@@ -7,6 +7,8 @@ import { parseGeometry, parseSettings } from './types/scene';
 import type { SceneGeometry, SimulationSettings } from './types/scene';
 import { toVariantRequest } from './types/api';
 import type { DesignVariant, Project } from './types/api';
+import { AnalysisPanel } from './components/AnalysisPanel';
+import type { AnalysisPoint } from './types/scene';
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
@@ -56,13 +58,18 @@ export default function App() {
         setError(message(e));
       }
     })();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const variant = variants.find((v) => v.id === selectedId) ?? null;
 
   function changeSettings(next: SimulationSettings) {
     setSettings(next);
+    setDirty(true);
+  }
+
+  function changePoints(points: AnalysisPoint[]) {
+    if (!geometry) return;
+    setGeometry({ ...geometry, analysisPoints: points });
     setDirty(true);
   }
 
@@ -144,7 +151,13 @@ export default function App() {
       </div>
 
       <SettingsPanel key={selectedId} settings={settings} onChange={changeSettings} />
-      <SceneView key={selectedId} geometry={geometry} settings={settings} />
+      <AnalysisPanel geometry={geometry} settings={settings} onChange={changePoints} />
+      <SceneView
+        key={selectedId}
+        geometry={geometry}
+        settings={settings}
+        points={geometry.analysisPoints}
+      />
     </>
   );
 }

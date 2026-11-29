@@ -20,10 +20,18 @@ export interface BoxObject {
   color?: string;                   //optional hex
 }
 
+export interface AnalysisPoint {
+  id: string;
+  name: string;
+  position: Vec3;   //meters
+  normal: Vec3;     //direction the surface faces, e.g. {0,1,0} = roof/ground, {0,0,1} = faces +Z
+}
+
 //DesignVariant.geometry
 export interface SceneGeometry {
   schemaVersion: typeof SCHEMA_VERSION;
   objects: BoxObject[];
+  analysisPoints?: AnalysisPoint[];
 }
 
 //DesignVariant.settings
