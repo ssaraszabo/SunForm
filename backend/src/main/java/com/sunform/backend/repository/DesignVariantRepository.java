@@ -14,4 +14,6 @@ public interface DesignVariantRepository extends JpaRepository<DesignVariant, UU
     Optional<DesignVariant> findByIdAndProjectId(UUID id, UUID projectId);
 
     Optional<DesignVariant> findFirstByProjectIdOrderByVersionNumberDesc(UUID projectId);
+
+    void deleteByProjectId(UUID projectId);
 }
