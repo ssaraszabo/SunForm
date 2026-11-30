@@ -7,18 +7,22 @@ import { getSunState, hhmmToMinutes, minutesToHhmm } from '../lib/sun';
 import type { AnalysisPoint } from '../types/scene';
 import { isPointSunlit } from '../lib/analysis';
 
-function Box({ obj }: { obj: BoxObject }) {
+function Box({ obj, selected, onSelect }: { obj: BoxObject; selected: boolean; onSelect: () => void }) {
   const { width, height, depth } = obj.size;
   return (
     <mesh
-      //position is the base center -> Three.js wants the mesh center
       position={[obj.position.x, obj.position.y + height / 2, obj.position.z]}
       rotation={[0, MathUtils.degToRad(obj.rotationY), 0]}
       castShadow
       receiveShadow
+      onClick={(e) => { e.stopPropagation(); onSelect(); }}
     >
       <boxGeometry args={[width, height, depth]} />
-      <meshStandardMaterial color={obj.color ?? (obj.kind === 'building' ? '#e8dcc4' : '#b0b0b0')} />
+      <meshStandardMaterial
+        color={obj.color ?? (obj.kind === 'building' ? '#e8dcc4' : '#b0b0b0')}
+        emissive={selected ? '#2563eb' : '#000000'}
+        emissiveIntensity={selected ? 0.45 : 0}
+      />
     </mesh>
   );
 }
@@ -27,9 +31,11 @@ interface Props {
   geometry: SceneGeometry;
   settings: SimulationSettings;
   points?: AnalysisPoint[];
+  selectedId?: string | null;
+  onSelect?: (id: string | null) => void;
 }
 
-export function SceneView({ geometry, settings, points = [] }: Props) {
+export function SceneView({ geometry, settings, points = [], selectedId = null, onSelect }: Props) {
   const startMin = hhmmToMinutes(settings.timeRange.start);
   const endMin = hhmmToMinutes(settings.timeRange.end);
   const step = settings.timeRange.stepMinutes;
@@ -71,7 +77,7 @@ export function SceneView({ geometry, settings, points = [] }: Props) {
         <gridHelper args={[200, 100, '#5c7a4a', '#7a9966']} position={[0, 0.01, 0]} />
 
         {geometry.objects.map((o) => (
-          <Box key={o.id} obj={o} />
+          <Box key={o.id} obj={o} selected={o.id === selectedId} onSelect={() => onSelect?.(o.id)} />
         ))}
 
                 {points.map((p) => (

@@ -1,14 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
 import { SceneView } from './components/SceneView';
 import { SettingsPanel } from './components/SettingsPanel';
+import { AnalysisPanel } from './components/AnalysisPanel';
+import { ObjectPanel } from './components/ObjectPanel';
 import { api } from './api/client';
 import { sampleGeometry, sampleSettings } from './data/sampleScene';
 import { parseGeometry, parseSettings } from './types/scene';
-import type { SceneGeometry, SimulationSettings } from './types/scene';
+import type {
+  AnalysisPoint,
+  BoxObject,
+  SceneGeometry,
+  SimulationSettings,
+} from './types/scene';
 import { toVariantRequest } from './types/api';
 import type { DesignVariant, Project } from './types/api';
-import { AnalysisPanel } from './components/AnalysisPanel';
-import type { AnalysisPoint } from './types/scene';
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
@@ -18,16 +23,18 @@ export default function App() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [geometry, setGeometry] = useState<SceneGeometry | null>(null);
   const [settings, setSettings] = useState<SimulationSettings | null>(null); // working copy
+  const [selectedObjectId, setSelectedObjectId] = useState<string | null>(null);
   const [dirty, setDirty] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const started = useRef(false);
 
-  // Make a variant the active one and load its data into the working copy
+  //make a variant the active one and load its data into the working copy
   function select(v: DesignVariant) {
     try {
       setGeometry(parseGeometry(v.geometry));
       setSettings(parseSettings(v.settings));
       setSelectedId(v.id);
+      setSelectedObjectId(null);
       setDirty(false);
     } catch (e) {
       setError(message(e));
@@ -58,6 +65,7 @@ export default function App() {
         setError(message(e));
       }
     })();
+    //eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const variant = variants.find((v) => v.id === selectedId) ?? null;
@@ -70,6 +78,12 @@ export default function App() {
   function changePoints(points: AnalysisPoint[]) {
     if (!geometry) return;
     setGeometry({ ...geometry, analysisPoints: points });
+    setDirty(true);
+  }
+
+  function changeObjects(objects: BoxObject[]) {
+    if (!geometry) return;
+    setGeometry({ ...geometry, objects });
     setDirty(true);
   }
 
@@ -151,12 +165,20 @@ export default function App() {
       </div>
 
       <SettingsPanel key={selectedId} settings={settings} onChange={changeSettings} />
+      <ObjectPanel
+        objects={geometry.objects}
+        selectedId={selectedObjectId}
+        onSelect={setSelectedObjectId}
+        onChange={changeObjects}
+      />
       <AnalysisPanel geometry={geometry} settings={settings} onChange={changePoints} />
       <SceneView
         key={selectedId}
         geometry={geometry}
         settings={settings}
         points={geometry.analysisPoints}
+        selectedId={selectedObjectId}
+        onSelect={setSelectedObjectId}
       />
     </>
   );
